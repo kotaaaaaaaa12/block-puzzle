@@ -24,7 +24,7 @@
 :root{
   --ink:#3a2c22; --ink2:#6f5a49; --paper:#fffaf1; --bar:#fff6e8; --line:#ecdcc4;
   --accent:#ff7a5c; --accent2:#ffb347; --ok:#38b27d;
-  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
   color:var(--ink);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -133,6 +133,7 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
     <button id="redoBtn" aria-label="이 판 다시 하기" title="이 판 다시 하기" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
     <button id="soundBtn" aria-label="소리" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
     <button id="pauseBtn" aria-label="일시정지" title="일시정지"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></svg></button>
+    <button id="langBtn" aria-label="Language" title="Language">KO</button>
   </nav>
 </header>
 <section id="stage"><canvas id="scene" tabindex="-1"></canvas>
@@ -242,6 +243,168 @@ window.__SCREAM__="SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/
 
 /* ---------- 0. helpers ---------- */
 const $ = s => document.querySelector(s);
+/* ---------- 0b. i18n ---------- */
+/* Languages: ko / ja / en. Auto-detect from the browser: ko -> Korean,
+   ja -> Japanese, anything else -> English (fallback).
+   Override with ?lang=ko|ja|en, or by tapping the language button in the
+   header (cycles ko -> ja -> en, saved to localStorage 'bp.lang'). */
+const I18N = {
+  ko: {
+    appTitle: '블록 퍼즐', level: '레벨 {n}', continueFromLevel: '레벨 {n} 이어하기',
+    start: '시작하기', nextLevel: '다음 레벨', undo: '마지막 배치 되돌리기',
+    restartThis: '이 판 다시 하기', sound: '소리', soundOff: '소리 끄기', soundOn: '소리 켜기',
+    pause: '일시정지', paused: '일시정지', cut: '가위로 자르기', hint: '힌트',
+    continue: '계속하기', replayPrev: '지난 판 다시 하기',
+    pianoCredit: '피아노 음원: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)',
+    restartQ: '다시 할까요?', restartFromStart: '처음부터 다시 하기',
+    levelClear: '레벨 클리어', back: '돌아가기', reloadPage: '화면을 다시 불러오기',
+    language: '언어', no3d: '이 기기에서는 3D 화면을 열 수 없습니다.',
+    fillFirst: '먼저 판을 빈칸 없이 채우세요.', moveALittle: '조금 옮겨 놓아 보세요.',
+    disposeHint: '쓸모없는 블록은 끌어서 쓰레기통에 버리세요.',
+    moveOrRemove: '옮길 칸을 누르거나, 판 밖을 눌러 빼세요.', placeBlock: '블록을 놓을 칸을 누르세요.',
+    doesNotFit: '그 자리에는 들어가지 않습니다.', prevOccupied: '이전 자리에 다른 블록이 있습니다.',
+    backToPrev: '블록을 이전 칸으로 되돌렸습니다.', backOutside: '블록을 판 밖으로 되돌렸습니다.',
+    cutsLeft: '남은 {n}회', alreadyCut: '이미 자른 블록은 다시 자를 수 없습니다.',
+    chooseCutBlock: '자를 블록을 고르세요.', drawAcross: '블록을 가로질러 선을 그어야 잘립니다.',
+    cutToFit: '가위로 블록을 잘라서 끼울 수 있습니다.',
+    cutAim: '자를 곳에 선을 그으세요. 자르면 되돌릴 수 없습니다.',
+    guideCut: '가위를 누르고 점선대로 자르세요.', guidePlace: '반짝이는 블록을 점선 자리에 놓아 보세요.',
+    guideRemove: '반짝이는 블록을 잠깐 판 밖으로 빼 보세요.',
+    fillBoard: '블록을 끌어 빈칸 없이 판을 채우세요.',
+    stuck: '더 채울 수 없습니다. 다시 하기를 누르세요.',
+    noHint: '이 배치에서 힌트를 찾지 못했습니다.',
+    cutsUsedUp: '이번 판에서 자를 수 있는 횟수를 다 썼습니다.'
+  },
+  ja: {
+    appTitle: 'ブロックパズル', level: 'レベル {n}', continueFromLevel: 'レベル {n} からつづける',
+    start: 'はじめる', nextLevel: '次のレベル', undo: '最後の配置を元に戻す',
+    restartThis: 'このステージをやり直す', sound: '音', soundOff: '音をオフにする', soundOn: '音をオンにする',
+    pause: '一時停止', paused: '一時停止', cut: 'ハサミで切る', hint: 'ヒント',
+    continue: 'つづける', replayPrev: '過去のステージを遊ぶ',
+    pianoCredit: 'ピアノ音源：Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)',
+    restartQ: 'やり直しますか？', restartFromStart: '最初からやり直す',
+    levelClear: 'レベルクリア', back: 'もどる', reloadPage: '画面を再読み込み',
+    language: '言語', no3d: 'このデバイスでは3D画面を開けません。',
+    fillFirst: 'まず盤面をすき間なく埋めてください。', moveALittle: '少しずらして置いてみてください。',
+    disposeHint: '不要なブロックはドラッグしてゴミ箱に捨ててください。',
+    moveOrRemove: '移動先のマスをタップするか、盤外をタップして外してください。', placeBlock: 'ブロックを置くマスをタップしてください。',
+    doesNotFit: 'そこには入りません。', prevOccupied: '元の場所に他のブロックがあります。',
+    backToPrev: 'ブロックを元のマスに戻しました。', backOutside: 'ブロックを盤外に戻しました。',
+    cutsLeft: '残り{n}回', alreadyCut: 'すでに切ったブロックはもう切れません。',
+    chooseCutBlock: '切るブロックを選んでください。', drawAcross: 'ブロックを横切るように線を引くと切れます。',
+    cutToFit: 'ハサミでブロックを切ってはめ込むことができます。',
+    cutAim: '切る場所に線を引いてください。切ると元に戻せません。',
+    guideCut: 'ハサミを押して、点線に沿って切ってください。', guidePlace: '光っているブロックを点線の場所に置いてみてください。',
+    guideRemove: '光っているブロックを一度盤外に出してみてください。',
+    fillBoard: 'ブロックをドラッグして、すき間なく盤面を埋めてください。',
+    stuck: 'もう埋められません。やり直しを押してください。',
+    noHint: 'この配置ではヒントが見つかりませんでした。',
+    cutsUsedUp: 'このステージで切れる回数を使い切りました。'
+  },
+  en: {
+    appTitle: 'Block Puzzle', level: 'Level {n}', continueFromLevel: 'Continue from Level {n}',
+    start: 'Start', nextLevel: 'Next Level', undo: 'Undo last placement',
+    restartThis: 'Restart this level', sound: 'Sound', soundOff: 'Turn sound off', soundOn: 'Turn sound on',
+    pause: 'Pause', paused: 'Paused', cut: 'Cut with scissors', hint: 'Hint',
+    continue: 'Continue', replayPrev: 'Replay previous levels',
+    pianoCredit: 'Piano sound: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)',
+    restartQ: 'Restart?', restartFromStart: 'Restart from the beginning',
+    levelClear: 'Level Clear', back: 'Back', reloadPage: 'Reload the page',
+    language: 'Language', no3d: 'This device cannot open the 3D view.',
+    fillFirst: 'First, fill the board without any gaps.', moveALittle: 'Try moving it a little.',
+    disposeHint: 'Drag useless blocks to the trash.',
+    moveOrRemove: 'Tap a cell to move it, or tap outside the board to remove it.', placeBlock: 'Tap a cell to place the block.',
+    doesNotFit: 'It does not fit there.', prevOccupied: 'Another block is in its previous spot.',
+    backToPrev: 'Moved the block back to its previous cell.', backOutside: 'Moved the block back outside the board.',
+    cutsLeft: '{n} left', alreadyCut: 'A block that has already been cut cannot be cut again.',
+    chooseCutBlock: 'Choose a block to cut.', drawAcross: 'Draw a line across the block to cut it.',
+    cutToFit: 'You can cut a block with scissors to fit it in.',
+    cutAim: 'Draw a line where you want to cut. Once cut, it cannot be undone.',
+    guideCut: 'Tap the scissors and cut along the dotted line.', guidePlace: 'Try placing the glowing block on the dotted spot.',
+    guideRemove: 'Try moving the glowing block outside the board for a moment.',
+    fillBoard: 'Drag blocks to fill the board without any gaps.',
+    stuck: 'You cannot fill any more. Tap restart.',
+    noHint: 'No hint was found for this arrangement.',
+    cutsUsedUp: 'You have used up all your cuts for this level.'
+  }
+};
+function detectLang() {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q && I18N[q]) return q;
+    const saved = localStorage.getItem('bp.lang');
+    if (saved && I18N[saved]) return saved;
+  } catch (e) { /* ignore: fall through to browser language */ }
+  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (const l of langs) {
+    const code = String(l || '').toLowerCase();
+    if (code.startsWith('ko')) return 'ko';
+    if (code.startsWith('ja')) return 'ja';
+  }
+  return 'en';
+}
+let LANG = detectLang();
+function t(key, vars) {
+  const dict = I18N[LANG] || I18N.en;
+  let str = dict[key] != null ? dict[key] : (I18N.en[key] != null ? I18N.en[key] : I18N.ko[key] || key);
+  if (vars) for (const k of Object.keys(vars)) str = str.replace('{' + k + '}', String(vars[k]));
+  return str;
+}
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.title = t('appTitle');
+  const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+  const setAttr = (sel, attr, txt) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, txt); };
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute('content', t('appTitle'));
+  const ogAlt = document.querySelector('meta[property="og:image:alt"]');
+  if (ogAlt) ogAlt.setAttribute('content', t('appTitle'));
+  set('h1', t('appTitle')); set('.title-name', t('appTitle'));
+  const curLevel = (typeof G !== 'undefined' && G && G.level) ? G.level : 1;
+  const lvl = t('level', { n: curLevel });
+  set('#levelLabel', lvl); set('#pauseSub', lvl); set('#clearSub', lvl); set('#redoSub', lvl);
+  setAttr('#undoBtn', 'aria-label', t('undo')); setAttr('#undoBtn', 'title', t('undo'));
+  setAttr('#redoBtn', 'aria-label', t('restartThis')); setAttr('#redoBtn', 'title', t('restartThis'));
+  setAttr('#soundBtn', 'aria-label', t('sound')); setAttr('#soundBtn', 'title', t('sound'));
+  setAttr('#pauseBtn', 'aria-label', t('pause')); setAttr('#pauseBtn', 'title', t('pause'));
+  setAttr('#cutBtn', 'aria-label', t('cut')); setAttr('#cutBtn', 'title', t('cut'));
+  set('#helpBtn', t('hint'));
+  set('#pauseDlg h2', t('paused')); set('#resumeBtn', t('continue'));
+  set('#restartBtn', t('restartThis')); set('#replayBtn', t('replayPrev'));
+  set('.credit', t('pianoCredit'));
+  set('#redoDlg h2', t('restartQ')); set('#redoYes', t('restartFromStart')); set('#redoNo', t('continue'));
+  set('#clearDlg h2', t('levelClear'));
+  set('#pickDlg h2', t('replayPrev')); set('#pickBack', t('back'));
+  set('#reload', t('reloadPage'));
+  const langBtn = $('#langBtn');
+  if (langBtn) { langBtn.textContent = LANG.toUpperCase(); langBtn.setAttribute('aria-label', t('language')); langBtn.setAttribute('title', t('language')); }
+  // dynamic labels that depend on game state
+  if (typeof G !== 'undefined' && G) {
+    if (G.mode === 'title' || !G.level) {
+      const L = (typeof loadLevel === 'function') ? loadLevel() : curLevel;
+      set('#startBtn', L > 1 ? t('continueFromLevel', { n: L }) : t('start'));
+    }
+    set('#nextBtn', G.replay ? t('continueFromLevel', { n: G.frontier }) : t('nextLevel'));
+    if (typeof cutUI === 'function') cutUI();
+    if (typeof soundUI === 'function') soundUI();
+    if (typeof say === 'function') say();
+  } else {
+    set('#startBtn', t('start')); set('#nextBtn', t('nextLevel'));
+  }
+}
+function setLang(lang) {
+  if (!I18N[lang]) return;
+  LANG = lang;
+  try { localStorage.setItem('bp.lang', lang); } catch (e) { /* private mode etc. */ }
+  applyI18n();
+}
+const _langBtn = document.querySelector('#langBtn');
+if (_langBtn) _langBtn.addEventListener('click', () => {
+  const order = ['ko', 'ja', 'en'];
+  setLang(order[(order.indexOf(LANG) + 1) % order.length]);
+});
+applyI18n();
+
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = t => (t = clamp(t), t * t * (3 - 2 * t));
@@ -628,7 +791,7 @@ function roundRectPath(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.
 const canvas = $('#scene'), stageEl = $('#stage');
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
-if (!renderer) { $('#hint').textContent = '이 기기에서는 3D 화면을 열 수 없습니다.'; return; }
+if (!renderer) { $('#hint').textContent = t('no3d'); return; }
 MAX_ANISO = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4;
 const HORIZON = new THREE.Color('#e3f3ee'), ZENITH = new THREE.Color('#62b8ec');
 renderer.setClearColor(HORIZON, 1);
@@ -2070,7 +2233,7 @@ function setupLevel(L) {
   queueMeat([...new Set(G.pieces.map(p => p.color))], true); // the colours on this level first
   buildBoard(G.N);
   BIN.levelScale = 0; computeLayout(true);
-  $('#levelLabel').textContent = '레벨 ' + L; $('#pauseSub').textContent = '레벨 ' + L; $('#clearSub').textContent = '레벨 ' + L; $('#redoSub').textContent = '레벨 ' + L;
+  $('#levelLabel').textContent = t('level', {n: L}); $('#pauseSub').textContent = t('level', {n: L}); $('#clearSub').textContent = t('level', {n: L}); $('#redoSub').textContent = t('level', {n: L});
   $('#redoBtn').classList.remove('nudge');
   updateCount(); controls();
   G.clearShown = false;
@@ -2471,26 +2634,26 @@ function endDrag(cx, cy, cancelled) {
   const nearBin = binNear(p, true);
   if (nearBin) {
     if (G.mode === 'dispose' && !p.pos) { startDrop(p); return; }
-    say('먼저 판을 빈칸 없이 채우세요.', true); SND.nope && SND.nope(); setLockBlink(); returnHome(p, h); return;
+    say(t('fillFirst'), true); SND.nope && SND.nope(); setLockBlink(); returnHome(p, h); return;
   }
   if (h.cand && G.mode === 'play') { putDown(p, h.cand, h); return; }
-  if (h.overBoard && G.mode === 'play') { say('조금 옮겨 놓아 보세요.', true); SND.nope && SND.nope(); returnHome(p, h); return; }
+  if (h.overBoard && G.mode === 'play') { say(t('moveALittle'), true); SND.nope && SND.nope(); returnHome(p, h); return; }
   if (h.from && G.mode === 'play') { removeFromBoard(p, false, h); return; }
   returnHome(p, h);
 }
 function tapPiece(p, h) {
-  if (G.mode !== 'play') { if (G.mode === 'dispose') say('쓸모없는 블록은 끌어서 쓰레기통에 버리세요.'); return; }
+  if (G.mode !== 'play') { if (G.mode === 'dispose') say(t('disposeHint')); return; }
   if (h.wasSelected) { deselect(); return; }
   if (G.selected) deselect();
   G.selected = p; SND.lift && SND.lift(p); if (!p.isPart) setMood(p, 'eager');
   if (p.state === 'board') p.selBoard = true;
-  say(p.pos ? '옮길 칸을 누르거나, 판 밖을 눌러 빼세요.' : '블록을 놓을 칸을 누르세요.');
+  say(p.pos ? t('moveOrRemove') : t('placeBlock'));
 }
 function deselect() { if (!G.selected) return; const p = G.selected; G.selected = null; if (p.state === 'rack') setMood(p, baseRackMood(p)); say(); }
 function tapPlace(p, cx, cy) {
   const anchor = [p.face.cellX, p.face.cellZ];
   const pos = { x: cx - anchor[0], y: cy - anchor[1] };
-  if (!fits(p, pos.x, pos.y)) { say('그 자리에는 들어가지 않습니다.', true); SND.nope && SND.nope(); return; }
+  if (!fits(p, pos.x, pos.y)) { say(t('doesNotFit'), true); SND.nope && SND.nope(); return; }
   G.selected = null;
   const h = { from: p.pos ? { ...p.pos } : null };
   if (p.state === 'board') p.state = 'held';
@@ -2561,7 +2724,7 @@ function undo() {
   if (!G.moves.length || G.discarded > 0 || !(G.mode === 'play' || G.mode === 'dispose' || G.mode === 'beat') || G.hold || G.dropping || G.cut) return;
   const wasFull = isFull();
   const { p, prev } = G.moves[G.moves.length - 1];
-  if (prev && !fits(p, prev.x, prev.y)) { say('이전 자리에 다른 블록이 있습니다.', true); return; }
+  if (prev && !fits(p, prev.x, prev.y)) { say(t('prevOccupied'), true); return; }
   G.moves.pop(); hideGuide(); G.selected = null;
   SND.undo && SND.undo();
   if (wasFull) leaveBeat();
@@ -2569,7 +2732,7 @@ function undo() {
   if (prev) { const to = gridWorld(p, prev); flyTo(p, V3(to.x, 0, to.z), BOARD.cs, 0.28, { toBoard: true, arc: 0.5, done: () => { p.state = 'board'; p.placedAt = G.time; setMood(p, boardMood(p)); } }); }
   else flyTo(p, p.spot, G.rackScale, 0.3, { arc: 0.7, done: () => { p.state = 'rack'; setMood(p, baseRackMood(p)); } });
   refreshRackMoods(); updateCount(); controls();
-  say(prev ? '블록을 이전 칸으로 되돌렸습니다.' : '블록을 판 밖으로 되돌렸습니다.');
+  say(prev ? t('backToPrev') : t('backOutside'));
 }
 
 /* ghost + guide */
@@ -2658,9 +2821,9 @@ function cutScale(p) { return clamp(Math.min(1, (INSET - 0.3) / Math.max(p.w, p.
 function cutUI() {
   const b = $('#cutBtn'); if (!b) return;
   b.hidden = !G.cutsTotal;
-  const remaining = '남은 ' + G.cutsLeft + '회';
+  const remaining = t('cutsLeft', {n: G.cutsLeft});
   $('#cutN').textContent = remaining;
-  b.setAttribute('aria-label', '가위로 자르기, ' + remaining);
+  b.setAttribute('aria-label', t('cut') + ', ' + remaining);
   const on = !!G.cut;
   b.disabled = !on && !(G.mode === 'play' && G.cutsLeft > 0 && !isFull() && !G.dropping);
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -2681,7 +2844,7 @@ function exitCutMode() {
 function returnFromCutSpot(p) { flyTo(p, p.spot, G.rackScale, 0.32, { arc: 0.6, done: () => { p.state = 'rack'; setMood(p, baseRackMood(p)); } }); }
 function chooseCutTarget(p) {
   const c = G.cut;
-  if (!p.canCut) { say('이미 자른 블록은 다시 자를 수 없습니다.', true); SND.nope && SND.nope(); return; }
+  if (!p.canCut) { say(t('alreadyCut'), true); SND.nope && SND.nope(); return; }
   if (c.p && c.p !== p) returnFromCutSpot(c.p);
   clearCutPreview();
   c.p = p; c.mode = 'aim'; c.sc = cutScale(p); c.hover = 0.9;
@@ -2699,7 +2862,7 @@ function cutPlaneY() { const c = G.cut; return BOARD.surf + c.hover + TOP * c.sc
 function cutPointerDown(e) {
   const c = G.cut; if (c.mode === 'anim' || c.stroke) return;
   const hitP = pickRack(e.clientX, e.clientY, c.mode === 'aim');
-  if (c.mode === 'choose') { if (hitP) chooseCutTarget(hitP); else say('자를 블록을 고르세요.', true); return; }
+  if (c.mode === 'choose') { if (hitP) chooseCutTarget(hitP); else say(t('chooseCutBlock'), true); return; }
   if (c.p.state !== 'cutspot') { if (hitP && hitP !== c.p) chooseCutTarget(hitP); return; }
   if (hitP && hitP !== c.p) { chooseCutTarget(hitP); return; }
   const a = planeHit(e.clientX, e.clientY, cutPlaneY()); if (!a) return;
@@ -2730,7 +2893,7 @@ function cutPointerUp(e, cancelled) {
     if (!onIt) { returnFromCutSpot(c.p); c.p = null; c.mode = 'choose'; say(); }
     return;
   }
-  say('블록을 가로질러 선을 그어야 잘립니다.', true); SND.nope && SND.nope();
+  say(t('drawAcross'), true); SND.nope && SND.nope();
 }
 function seamFromStroke(p, a, b) {
   const r = p.m.root.position, s = p.sc;
@@ -3542,7 +3705,7 @@ function leaveBeat() {
 function showClear() {
   G.clearShown = true;
   if (!G.replay) { G.frontier = Math.max(G.frontier, G.level + 1); saveLevel(G.frontier); }
-  $('#nextBtn').textContent = G.replay ? '레벨 ' + G.frontier + ' 이어하기' : '다음 레벨';
+  $('#nextBtn').textContent = G.replay ? t('continueFromLevel', {n: G.frontier}) : t('nextLevel');
   saveTower(finishedLayer()); // stored now, so closing the app at this point does not lose the picture
   $('#clearDlg').classList.add('open'); SND.fanfare && SND.fanfare();
   sparkBurst(V3(0, BOARD.surf, 0), 18, INSET / 2, 0.55);
@@ -3721,7 +3884,7 @@ function updateGame(dt) {
     separation(dt);
     if (G.modeT > G.introCamAt && !G.introCamStarted) { G.introCamStarted = true; camMove(G.camGame, 3.55, smoother); }
     let done = true; for (const p of G.pieces) { if (p.state === 'run') { updateRun(p, dt); done = false; } else if (p.state === 'pant' && p.pantT < 0.9) done = false; }
-    if (done && G.introCamStarted && G.camT >= 1) { G.mode = 'play'; G.modeT = 0; document.body.classList.remove('cinema'); say(); controls(); cutUI(); if (G.cutsTotal && !cutKnown()) say('가위로 블록을 잘라서 끼울 수 있습니다.'); }
+    if (done && G.introCamStarted && G.camT >= 1) { G.mode = 'play'; G.modeT = 0; document.body.classList.remove('cinema'); say(); controls(); cutUI(); if (G.cutsTotal && !cutKnown()) say(t('cutToFit')); }
   } else if (G.mode === 'beat') updateBeat(dt);
   else if (G.mode === 'cleared') { if (G.modeT > 0.9 && BIN.open < 0.05 && !G.clearShown) showClear(); }
   else if (G.mode === 'lift') updateLift(dt);
@@ -4197,11 +4360,11 @@ const SND = (() => {
 let sayTimer = 0;
 function defaultHint() {
   if (G.mode === 'intro' || G.mode === 'restart' || G.mode === 'lift' || G.mode === 'title' || G.mode === 'beat' || G.mode === 'cleared') return '';
-  if (G.mode === 'dispose') return '쓸모없는 블록은 쓰레기통에 버리세요.';
-  if (G.cut) return G.cut.mode === 'choose' ? '자를 블록을 고르세요.' : G.cut.mode === 'aim' ? '자를 곳에 선을 그으세요. 자르면 되돌릴 수 없습니다.' : '';
-  if (G.guide) return G.guide.kind === 'cut' ? '가위를 누르고 점선대로 자르세요.' : G.guide.kind === 'place' ? '반짝이는 블록을 점선 자리에 놓아 보세요.' : '반짝이는 블록을 잠깐 판 밖으로 빼 보세요.';
-  if (G.selected) return G.selected.pos ? '옮길 칸을 누르거나, 판 밖을 눌러 빼세요.' : '블록을 놓을 칸을 누르세요.';
-  return '블록을 끌어 빈칸 없이 판을 채우세요.';
+  if (G.mode === 'dispose') return t('disposeHint');
+  if (G.cut) return G.cut.mode === 'choose' ? t('chooseCutBlock') : G.cut.mode === 'aim' ? t('cutAim') : '';
+  if (G.guide) return G.guide.kind === 'cut' ? t('guideCut') : G.guide.kind === 'place' ? t('guidePlace') : t('guideRemove');
+  if (G.selected) return G.selected.pos ? t('moveOrRemove') : t('placeBlock');
+  return t('fillBoard');
 }
 function say(text, flash = false) {
   const el = $('#hint');
@@ -4222,17 +4385,17 @@ $('#helpBtn').addEventListener('click', () => {
   if (G.cut) { if (G.cut.mode === 'anim') return; exitCutMode(); }
   if (G.guide) { hideGuide(); say(); return; }
   const h = findHint(G.selected);
-  if (h && h.kind === 'stuck') { say('더 채울 수 없습니다. 다시 하기를 누르세요.', true); $('#redoBtn').classList.add('nudge'); SND.nope(); return; }
-  if (h && h.kind === 'unknown') { say('이 배치에서 힌트를 찾지 못했습니다.', true); return; }
+  if (h && h.kind === 'stuck') { say(t('stuck'), true); $('#redoBtn').classList.add('nudge'); SND.nope(); return; }
+  if (h && h.kind === 'unknown') { say(t('noHint'), true); return; }
   G.guide = h; if (G.guide) { showGuide(); SND.ui(); } say();
 });
 $('#cutBtn').addEventListener('click', () => {
   SND.unlock();
   if (G.cut) { if (G.cut.mode !== 'anim') { exitCutMode(); SND.ui(); } return; }
-  if (G.cutsLeft <= 0) { say('이번 판에서 자를 수 있는 횟수를 다 썼습니다.', true); return; }
+  if (G.cutsLeft <= 0) { say(t('cutsUsedUp'), true); return; }
   enterCutMode();
 });
-function soundUI() { $('#waves').setAttribute('d', SND.on ? 'M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11' : 'M15.5 9.5l5 5m0-5-5 5'); $('#soundBtn').setAttribute('aria-label', SND.on ? '소리 끄기' : '소리 켜기'); }
+function soundUI() { $('#waves').setAttribute('d', SND.on ? 'M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11' : 'M15.5 9.5l5 5m0-5-5 5'); $('#soundBtn').setAttribute('aria-label', SND.on ? t('soundOff') : t('soundOn')); }
 $('#soundBtn').addEventListener('click', () => { SND.unlock(); SND.toggle(); soundUI(); SND.ui(); });
 soundUI();
 function pauseGame() {
@@ -4378,7 +4541,7 @@ function boot() {
   resize();
   setCam(G.camIntro);
   for (const p of G.pieces) { p.m.root.visible = false; p.m.shadow.visible = false; }
-  $('#startBtn').textContent = L > 1 ? '레벨 ' + L + ' 이어하기' : '시작하기';
+  $('#startBtn').textContent = L > 1 ? t('continueFromLevel', {n: L}) : t('start');
   G.mode = 'title'; say(''); replayButtons();
 }
 let last = performance.now(), MANUAL = false;

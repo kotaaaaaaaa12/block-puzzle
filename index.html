@@ -54,7 +54,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;st
 footer{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:8px clamp(12px,3.5vw,40px) calc(8px + env(safe-area-inset-bottom));
   background:linear-gradient(#fff4e2,#fffdf8);border-top:1px solid var(--line);z-index:3;min-height:52px}
-#hint{font-size:15px;font-weight:600;color:var(--ink2);word-break:keep-all;line-height:1.35;transition:opacity .25s;min-height:2.7em;display:flex;align-items:center}
+#hint{font-size:15px;font-weight:600;color:var(--ink2);word-break:keep-all;line-height:1.35;transition:opacity .25s;min-height:2.7em;display:flex;align-items:center;flex:1;min-width:0}
 #hint.flash{color:#c2452c}
 .tools{display:flex;align-items:center;gap:10px;flex:none}
 #cutBtn{display:flex;align-items:center;gap:5px;border:1.5px solid #ead2b0;background:#fff;border-radius:999px;padding:6px 12px 6px 10px;
@@ -89,6 +89,9 @@ body.cinema footer>*{visibility:hidden}
 .big-logo{width:150px;height:120px;display:block;margin:0 auto 2px;filter:drop-shadow(0 6px 6px #b86a3a33)}
 .title-name{font-size:34px!important;margin-bottom:22px!important}
 .card button[hidden]{display:none}
+.lang-row{display:flex;gap:8px;margin-top:12px}
+.card .lang-row button{flex:1;width:auto;margin:0;padding:9px 0;font-size:14px;font-weight:800;border-radius:11px;border:1.5px solid #ead2b0;background:#fff;color:#8a5a3a;box-shadow:0 2px 0 #ead2b0}
+.card .lang-row button.active{background:#fff2c9;border-color:#f2b84b;box-shadow:0 2px 0 #f2b84b}
 .pick-card h2{margin-bottom:14px}
 .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:min(46vh,312px);overflow-y:auto;overscroll-behavior:contain;
   padding:3px 3px 8px;margin:0 -3px 4px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -110,11 +113,11 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
   #hint{font-size:13.5px}
   footer{min-height:48px}
 }
-@media (max-width:520px){ #levelLabel{position:static;transform:none;margin-right:auto} }
-@media (max-width:420px){ .tools{gap:6px} #helpBtn{padding:6px 10px} #cutBtn{padding:5px 9px 5px 8px;font-size:14px} #count{font-size:14px}
-  header{gap:8px} .brand{gap:7px} h1{font-size:16px} #levelLabel{font-size:14px;padding:3px 10px}
-  nav{gap:5px} nav button{width:35px;height:35px;border-radius:10px} nav svg{width:18px;height:18px} }
-@media (max-width:380px){ .brand h1{display:none} }
+@media (max-width:520px){ #levelLabel{position:static;transform:none;margin-right:auto;font-size:13px;padding:3px 9px} }
+@media (max-width:420px){ .tools{gap:6px} #helpBtn{padding:6px 9px;font-size:13px} #cutBtn{padding:5px 8px;font-size:13px} #count{font-size:13px}
+  header{gap:8px} .brand{gap:7px} h1{font-size:16px} #levelLabel{font-size:13px;padding:3px 9px}
+  nav{gap:4px} nav button{width:32px;height:32px;border-radius:10px} nav svg{width:17px;height:17px} }
+@media (max-width:480px){ .brand h1{display:none} }
 @media (max-height:520px){
   header{padding-top:4px;padding-bottom:4px} footer{min-height:40px;padding-top:4px;padding-bottom:4px}
 }
@@ -133,7 +136,6 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
     <button id="redoBtn" aria-label="이 판 다시 하기" title="이 판 다시 하기" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
     <button id="soundBtn" aria-label="소리" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
     <button id="pauseBtn" aria-label="일시정지" title="일시정지"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></svg></button>
-    <button id="langBtn" aria-label="Language" title="Language">KO</button>
   </nav>
 </header>
 <section id="stage"><canvas id="scene" tabindex="-1"></canvas>
@@ -161,6 +163,7 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
   <button class="primary" id="resumeBtn">계속하기</button>
   <button class="secondary" id="restartBtn">이 판 다시 하기</button>
   <button class="secondary" id="replayBtn" hidden>지난 판 다시 하기</button>
+  <div class="lang-row" role="group" aria-label="Language"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button></div>
   <p class="sub credit">피아노 음원: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)</p>
 </div></div>
 <div class="dialog" id="redoDlg"><div class="card">
@@ -190,6 +193,7 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
   <h2 class="title-name">블록 퍼즐</h2>
   <button class="primary" id="startBtn">시작하기</button>
   <button class="secondary" id="titleReplayBtn" hidden>지난 판 다시 하기</button>
+  <div class="lang-row" role="group" aria-label="Language"><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button></div>
 </div></div>
 <div class="dialog" id="pickDlg"><div class="card pick-card">
   <h2>지난 판 다시 하기</h2>
@@ -247,7 +251,7 @@ const $ = s => document.querySelector(s);
 /* Languages: ko / ja / en. Auto-detect from the browser: ko -> Korean,
    ja -> Japanese, anything else -> English (fallback).
    Override with ?lang=ko|ja|en, or by tapping the language button in the
-   header (cycles ko -> ja -> en, saved to localStorage 'bp.lang'). */
+   title / pause screen (saved to localStorage 'bp.lang'). */
 const I18N = {
   ko: {
     appTitle: '블록 퍼즐', level: '레벨 {n}', continueFromLevel: '레벨 {n} 이어하기',
@@ -380,8 +384,12 @@ function applyI18n() {
   set('#clearDlg h2', t('levelClear'));
   set('#pickDlg h2', t('replayPrev')); set('#pickBack', t('back'));
   set('#reload', t('reloadPage'));
-  const langBtn = $('#langBtn');
-  if (langBtn) { langBtn.textContent = LANG.toUpperCase(); langBtn.setAttribute('aria-label', t('language')); langBtn.setAttribute('title', t('language')); }
+  document.querySelectorAll('.lang-row').forEach(row => row.setAttribute('aria-label', t('language')));
+  document.querySelectorAll('[data-lang]').forEach(b => {
+    const on = b.dataset.lang === LANG;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
   // dynamic labels that depend on game state
   let gameReady = false;
   try { gameReady = typeof G !== 'undefined' && !!G; } catch (e) { gameReady = false; }
@@ -404,11 +412,7 @@ function setLang(lang) {
   try { localStorage.setItem('bp.lang', lang); } catch (e) { /* private mode etc. */ }
   applyI18n();
 }
-const _langBtn = document.querySelector('#langBtn');
-if (_langBtn) _langBtn.addEventListener('click', () => {
-  const order = ['ko', 'ja', 'en'];
-  setLang(order[(order.indexOf(LANG) + 1) % order.length]);
-});
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 applyI18n();
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;

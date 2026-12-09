@@ -360,7 +360,11 @@ function applyI18n() {
   const ogAlt = document.querySelector('meta[property="og:image:alt"]');
   if (ogAlt) ogAlt.setAttribute('content', t('appTitle'));
   set('h1', t('appTitle')); set('.title-name', t('appTitle'));
-  const curLevel = (typeof G !== 'undefined' && G && G.level) ? G.level : 1;
+  // G is a const declared later in this script, so reading it here (before
+  // boot) would throw a TDZ ReferenceError and kill the whole game.
+  // Default to level 1 on the first pass; setupLevel/boot rewrite it later.
+  let curLevel = 1;
+  try { if (typeof G !== 'undefined' && G && G.level) curLevel = G.level; } catch (e) { curLevel = 1; }
   const lvl = t('level', { n: curLevel });
   set('#levelLabel', lvl); set('#pauseSub', lvl); set('#clearSub', lvl); set('#redoSub', lvl);
   setAttr('#undoBtn', 'aria-label', t('undo')); setAttr('#undoBtn', 'title', t('undo'));
@@ -379,7 +383,9 @@ function applyI18n() {
   const langBtn = $('#langBtn');
   if (langBtn) { langBtn.textContent = LANG.toUpperCase(); langBtn.setAttribute('aria-label', t('language')); langBtn.setAttribute('title', t('language')); }
   // dynamic labels that depend on game state
-  if (typeof G !== 'undefined' && G) {
+  let gameReady = false;
+  try { gameReady = typeof G !== 'undefined' && !!G; } catch (e) { gameReady = false; }
+  if (gameReady) {
     if (G.mode === 'title' || !G.level) {
       const L = (typeof loadLevel === 'function') ? loadLevel() : curLevel;
       set('#startBtn', L > 1 ? t('continueFromLevel', { n: L }) : t('start'));
